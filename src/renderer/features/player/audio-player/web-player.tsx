@@ -32,7 +32,7 @@ import { CrossfadeStyle, PlayerRepeat, PlayerStatus, PlayerStyle } from '/@/shar
 const PLAY_PAUSE_FADE_DURATION = 300;
 const PLAY_PAUSE_FADE_INTERVAL = 10;
 
-export function WebPlayer() {
+export function WebPlayer({ captureMode = false }: { captureMode?: boolean }) {
     const playerRef = useRef<null | WebPlayerEngineHandle>(null);
     const { t } = useTranslation();
     const { num, player1, player2, status } = usePlayerData();
@@ -43,8 +43,13 @@ export function WebPlayer() {
     const { webAudio } = useWebAudio();
 
     const { crossfadeDuration, crossfadeStyle, speed, transitionType } = usePlayerProperties();
-    const isMuted = usePlayerMuted();
-    const volume = usePlayerVolume();
+    const storeMuted = usePlayerMuted();
+    const storeVolume = usePlayerVolume();
+    // In capture mode (Sendspin output) the elements feed a capture node
+    // instead of the speakers: user volume/mute must not be baked into the
+    // captured PCM — they are sent to the remote players as commands instead.
+    const isMuted = captureMode ? false : storeMuted;
+    const volume = captureMode ? 100 : storeVolume;
     const { audioFadeOnStatusChange, preservePitch, transcode } = usePlaybackSettings();
 
     const [localPlayerStatus, setLocalPlayerStatus] = useState<PlayerStatus>(status);
@@ -357,6 +362,10 @@ export function WebPlayer() {
                 }
             },
             onPlayerVolume: (properties) => {
+                if (captureMode) {
+                    return;
+                }
+
                 const volume = properties.volume;
                 playerRef.current?.setVolume(volume);
             },
@@ -364,7 +373,7 @@ export function WebPlayer() {
                 player.mediaStop();
             },
         },
-        [volume, num, isTransitioning, transitionType, audioFadeOnStatusChange],
+        [volume, num, isTransitioning, transitionType, audioFadeOnStatusChange, captureMode],
     );
 
     // Cleanup fade interval on unmount

@@ -160,6 +160,7 @@ export enum PlayerStyle {
 export enum PlayerType {
     JUKEBOX = 'jukebox',
     LOCAL = 'local',
+    SENDSPIN = 'sendspin',
     WEB = 'web',
 }
 
@@ -205,6 +206,14 @@ export enum TableColumn {
     USER_RATING = 'userRating',
     YEAR = 'releaseYear',
 }
+
+export type DiscoveredSendspinPlayer = {
+    addresses: string[];
+    host: string;
+    name: string;
+    path: string;
+    port: number;
+};
 
 export type DiscoveredServerItem = {
     name: string;
@@ -289,6 +298,7 @@ export interface UniqueId {
 }
 
 export type WebAudio = {
+    capture?: AudioWorkletNode;
     context: AudioContext;
     dsp: null | {
         compressor: DynamicsCompressorNode;

@@ -7,6 +7,7 @@ import { DiscordRpcHook } from '/@/renderer/features/discord-rpc/use-discord-rpc
 import { MainPlayerListenerHook } from '/@/renderer/features/player/audio-player/hooks/use-main-player-listener';
 import { JukeboxPlayer } from '/@/renderer/features/player/audio-player/jukebox-player';
 import { MpvPlayer } from '/@/renderer/features/player/audio-player/mpv-player';
+import { SendspinPlayer } from '/@/renderer/features/player/audio-player/sendspin-player';
 import { WebPlayer } from '/@/renderer/features/player/audio-player/web-player';
 import { SleepTimerHook } from '/@/renderer/features/player/components/sleep-timer-button';
 import { AutoDJHook } from '/@/renderer/features/player/hooks/use-auto-dj';
@@ -22,6 +23,8 @@ import {
 import { ScrobbleHook } from '/@/renderer/features/player/hooks/use-scrobble';
 import { UpdateCurrentSongHook } from '/@/renderer/features/player/hooks/use-update-current-song';
 import { useWebAudio } from '/@/renderer/features/player/hooks/use-webaudio';
+import { SENDSPIN_SAMPLE_RATE } from '/@/renderer/features/player/sendspin';
+import { createCaptureNode } from '/@/renderer/features/player/sendspin/capture-worklet';
 import { RadioWebPlayer } from '/@/renderer/features/radio/components/radio-web-player';
 import {
     RadioAudioInstanceHook,
@@ -148,6 +151,7 @@ export const AudioPlayers = () => {
                 audioContext={audioContext}
                 audioDeviceId={audioDeviceId}
                 audioSampleRateHz={audioSampleRateHz}
+                key={playbackType}
                 playbackType={playbackType}
                 resetSampleRate={resetSampleRate}
                 serverId={serverId}
@@ -180,13 +184,18 @@ const AudioPlayersContent = ({
     const isRadioActive = useIsRadioActive();
 
     useEffect(() => {
-        if (webAudio && 'AudioContext' in window) {
+        // Sendspin output always needs the Web Audio graph: the DSP chain is
+        // terminated by a capture worklet (which outputs silence) instead of
+        // the speakers, and players expect a fixed 48kHz stream.
+        const isSendspin = playbackType === PlayerType.SENDSPIN;
+
+        if ((webAudio || isSendspin) && 'AudioContext' in window) {
             let context: AudioContext;
 
             try {
                 context = new AudioContext({
                     latencyHint: 'playback',
-                    sampleRate: audioSampleRateHz || undefined,
+                    sampleRate: isSendspin ? SENDSPIN_SAMPLE_RATE : audioSampleRateHz || undefined,
                 });
             } catch (error) {
                 // In practice, this should never be hit because the UI should validate
@@ -250,13 +259,33 @@ const AudioPlayersContent = ({
                 preampGain.connect(compressorNode);
             }
 
-            compressorNode.connect(context.destination);
+            if (isSendspin) {
+                createCaptureNode(context)
+                    .then((capture) => {
+                        compressorNode.connect(capture);
+                        // The capture node emits silence; connecting it keeps
+                        // the graph pulled without audible local output.
+                        capture.connect(context.destination);
 
-            setWebAudio!({
-                context,
-                dsp: { compressor: compressorNode, eqFilters, preampGain },
-                gains,
-            });
+                        setWebAudio!({
+                            capture,
+                            context,
+                            dsp: { compressor: compressorNode, eqFilters, preampGain },
+                            gains,
+                        });
+                    })
+                    .catch((error) => {
+                        toast.error({ message: (error as Error).message });
+                    });
+            } else {
+                compressorNode.connect(context.destination);
+
+                setWebAudio!({
+                    context,
+                    dsp: { compressor: compressorNode, eqFilters, preampGain },
+                    gains,
+                });
+            }
         }
 
         // Intentionally ignore the sample rate dependency, as it makes things really messy
@@ -330,6 +359,7 @@ const AudioPlayersContent = ({
             {playbackType === PlayerType.WEB && <WebPlayer />}
             {playbackType === PlayerType.LOCAL && <MpvPlayer />}
             {playbackType === PlayerType.JUKEBOX && <JukeboxPlayer />}
+            {playbackType === PlayerType.SENDSPIN && <SendspinPlayer />}
         </>
     );
 };

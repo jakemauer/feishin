@@ -9,6 +9,7 @@ import { lyrics } from './lyrics';
 import { mpris } from './mpris';
 import { mpvPlayer, mpvPlayerListener } from './mpv-player';
 import { remote } from './remote';
+import { sendspin } from './sendspin';
 import { utils } from './utils';
 import { visualizer } from './visualizer';
 
@@ -25,6 +26,7 @@ const api = {
     mpvPlayer,
     mpvPlayerListener,
     remote,
+    sendspin,
     utils,
     visualizer,
 };

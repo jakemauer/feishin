@@ -10,7 +10,10 @@ import { WindowBar } from '/@/renderer/layouts/window-bar';
 import { useSettingsStore, useWindowBarStyle } from '/@/renderer/store/settings.store';
 import { Platform, PlayerType } from '/@/shared/types/types';
 
-if (!isElectron()) {
+// MPV playback requires Electron; fall back to the web player in the browser.
+// Other player types (jukebox, sendspin) work in both builds and keep their
+// persisted selection.
+if (!isElectron() && useSettingsStore.getState().playback.type === PlayerType.LOCAL) {
     useSettingsStore.getState().actions.setSettings({
         playback: {
             type: PlayerType.WEB,

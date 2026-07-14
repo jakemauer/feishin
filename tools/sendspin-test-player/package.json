@@ -1,0 +1,15 @@
+{
+    "name": "sendspin-test-player",
+    "version": "0.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node --import ./register.mjs player.mjs"
+    },
+    "description": "Headless Sendspin player for testing Feishin's Sendspin source output (server-initiated mode: Feishin dials into this player's WebSocket listener).",
+    "dependencies": {
+        "@sendspin/sendspin-js": "^3.2.0",
+        "bonjour-service": "^1.3.0",
+        "ws": "^8.18.0"
+    }
+}

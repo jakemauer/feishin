@@ -62,6 +62,12 @@ export default defineConfig({
             '@tanstack/react-query-persist-client',
             'idb-keyval',
         ],
+        // CJS deps of the excluded @atlaskit packages still need pre-bundling
+        // for `vite dev`; without this the raw CJS files break ESM imports.
+        include: [
+            '@atlaskit/pragmatic-drag-and-drop > bind-event-listener',
+            '@atlaskit/pragmatic-drag-and-drop > raf-schd',
+        ],
     },
     plugins: [
         createReactPlugin(),

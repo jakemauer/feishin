@@ -6,6 +6,7 @@ import { AudioSettings } from '/@/renderer/features/settings/components/playback
 import { AutoDJSettings } from '/@/renderer/features/settings/components/playback/auto-dj-settings';
 import { EqSettings } from '/@/renderer/features/settings/components/playback/eq-settings';
 import { PlayerFilterSettings } from '/@/renderer/features/settings/components/playback/player-filter-settings';
+import { SendspinSettings } from '/@/renderer/features/settings/components/playback/sendspin-settings';
 import { TranscodeSettings } from '/@/renderer/features/settings/components/playback/transcode-settings';
 import { useSettingsStore } from '/@/renderer/store';
 import { Divider } from '/@/shared/components/divider/divider';
@@ -37,6 +38,12 @@ export const PlaybackTab = memo(() => {
     return (
         <Stack gap="md">
             <AudioSettings />
+            {audioType === PlayerType.SENDSPIN && (
+                <>
+                    <SendspinSettings />
+                    <Divider />
+                </>
+            )}
             <Suspense fallback={<></>}>{hasFancyAudio && <MpvSettings />}</Suspense>
             <EqSettings />
             <Divider />

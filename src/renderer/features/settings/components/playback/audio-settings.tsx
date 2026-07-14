@@ -108,6 +108,7 @@ export const AudioSettings = memo(() => {
             value: PlayerType.LOCAL,
         },
         { label: 'Web', value: PlayerType.WEB },
+        { label: 'SendSpin', value: PlayerType.SENDSPIN },
     ];
 
     if (isJukeboxSupported) {
@@ -128,7 +129,6 @@ export const AudioSettings = memo(() => {
                 />
             ),
             description: t('setting.audioPlayer', { context: 'description' }),
-            isHidden: !isElectron() && !isJukeboxSupported,
             note: status === PlayerStatus.PLAYING ? t('common.playerMustBePaused') : undefined,
             title: t('setting.audioPlayer'),
         },

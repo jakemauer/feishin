@@ -663,6 +663,21 @@ const PlayerFilterSchema = z.object({
     ]),
 });
 
+const SendspinPlayerConfigSchema = z.object({
+    enabled: z.boolean(),
+    host: z.string(),
+    id: z.string(),
+    name: z.string(),
+    path: z.string(),
+    port: z.number(),
+    source: z.enum(['discovered', 'manual']),
+});
+
+const SendspinSettingsSchema = z.object({
+    leadTimeMs: z.number(),
+    players: z.array(SendspinPlayerConfigSchema),
+});
+
 const PlaybackSettingsSchema = z.object({
     audioDeviceId: z.string().nullable().optional(),
     audioFadeOnStatusChange: z.boolean(),
@@ -675,6 +690,7 @@ const PlaybackSettingsSchema = z.object({
     mpvProperties: MpvSettingsSchema,
     preservePitch: z.boolean(),
     scrobble: ScrobbleSettingsSchema,
+    sendspin: SendspinSettingsSchema,
     transcode: TranscodingConfigSchema,
     type: z.nativeEnum(PlayerType),
     webAudio: z.boolean(),
@@ -961,6 +977,10 @@ export type PlayerFilter = z.infer<typeof PlayerFilterSchema>;
 export type PlayerFilterField = z.infer<typeof PlayerFilterFieldSchema>;
 
 export type PlayerFilterOperator = z.infer<typeof PlayerFilterOperatorSchema>;
+
+export type SendspinPlayerConfig = z.infer<typeof SendspinPlayerConfigSchema>;
+
+export type SendspinSettings = z.infer<typeof SendspinSettingsSchema>;
 
 export interface SettingsSlice extends z.infer<typeof SettingsStateSchema> {
     actions: {
@@ -1972,6 +1992,10 @@ const initialState: SettingsState = {
             scrobbleAtDuration: 240,
             scrobbleAtPercentage: 75,
         },
+        sendspin: {
+            leadTimeMs: 1000,
+            players: [],
+        },
         transcode: {
             enabled: false,
         },
@@ -2611,10 +2635,16 @@ export const useSettingsStore = createWithEqualityFn<SettingsSlice>()(
                     }
                 }
 
+                if (version < 32) {
+                    if (!state.playback.sendspin) {
+                        state.playback.sendspin = { ...initialState.playback.sendspin };
+                    }
+                }
+
                 return persistedState;
             },
             name: 'store_settings',
-            version: 31,
+            version: 32,
         },
     ),
 );
@@ -2629,6 +2659,9 @@ export const useTableSettings = (type: ItemListKey) =>
 export const useGeneralSettings = () => useSettingsStore((state) => state.general, shallow);
 
 export const usePlaybackType = () => useSettingsStore((state) => state.playback.type, shallow);
+
+export const useSendspinSettings = () =>
+    useSettingsStore((state) => state.playback.sendspin, shallow);
 
 export const usePlayButtonBehavior = () =>
     useSettingsStore((state) => state.general.playButtonBehavior, shallow);
